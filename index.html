@@ -2,244 +2,95 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LiveForge</title>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
-<script src="https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    min-height: 100%;
-    background: #000;
-    color: #fff;
-    font-family: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
-  header {
-    padding: 16px 20px;
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid #222;
-  }
-  .brand-name { font-weight: 500; font-size: 15px; color: #fff; }
-  .brand-tag { font-size: 11px; color: #666; border: 1px solid #333; padding: 2px 6px; }
-  main {
-    flex: 1; padding: 24px 20px 40px;
-    display: flex; flex-direction: column;
-    max-width: 460px; width: 100%; margin: 0 auto;
-  }
-  .step { display: none; flex: 1; flex-direction: column; }
-  .app[data-step="1"] .step-1,
-  .app[data-step="2"] .step-2,
-  .app[data-step="3"] .step-3,
-  .app[data-step="4"] .step-4 { display: flex; }
-  .step-label {
-    font-size: 11px; color: #666; text-transform: uppercase;
-    letter-spacing: 0.1em; margin-bottom: 20px;
-  }
-
-  /* STEP 1 */
-  .step-1 { padding-top: 8px; }
-  .headline { font-size: 22px; font-weight: 500; line-height: 1.3; margin-bottom: 12px; color: #fff; }
-  .sub { font-size: 13px; line-height: 1.5; color: #999; margin-bottom: 28px; }
-  .add-area { display: flex; flex-direction: column; gap: 14px; }
-  .link-row { display: flex; gap: 8px; width: 100%; }
-  .link-input {
-    flex: 1; background: #000; border: 1px solid #333; color: #fff;
-    padding: 12px 14px; font: 400 13px/1 'JetBrains Mono', monospace;
-    outline: none; height: 43px; min-width: 0;
-  }
-  .link-input:focus { border-color: #fff; }
-  .link-input::placeholder { color: #555; }
-  .load-btn {
-    background: #fff; color: #000; border: none; padding: 0 18px;
-    font: 500 13px/1 'JetBrains Mono', monospace; cursor: pointer;
-    flex-shrink: 0; height: 43px; -webkit-tap-highlight-color: transparent;
-  }
-  .load-btn:hover:not(:disabled) { background: #ddd; }
-  .load-btn:active:not(:disabled) { background: #bbb; }
-  .load-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-  .or-line { text-align: center; font-size: 12px; color: #555; padding: 2px 0; }
-  .drop-row { text-align: center; }
-  .drop-btn {
-    display: inline-block;
-    background: none; border: none; color: #fff; cursor: pointer;
-    font: 400 12px/1 'JetBrains Mono', monospace; padding: 4px 0;
-    text-decoration: underline; text-underline-offset: 3px;
-    text-decoration-color: #555; -webkit-tap-highlight-color: transparent;
-  }
-  .drop-btn:hover { text-decoration-color: #fff; }
-  .drop-hint {
-    display: block; text-align: center; font-size: 10px; color: #444;
-    letter-spacing: 0.1em; text-transform: uppercase; margin-top: 6px;
-  }
-  .file-input-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .legal-note {
-    font-size: 10px; color: #444; line-height: 1.5; text-align: center;
-    margin-top: 24px; max-width: 320px; margin-left: auto; margin-right: auto;
-  }
-
-  /* STEP 2 */
-  .step-2 { gap: 16px; }
-  .preview-wrap {
-    position: relative; background: #000; aspect-ratio: 9 / 16;
-    max-height: 40vh; margin: 0 auto; border: 1px solid #333;
-  }
-  .preview-wrap video { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .scrubber-section { display: flex; flex-direction: column; gap: 8px; }
-  .scrubber-label {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.1em;
-  }
-  .scrubber-time { color: #fff; font-weight: 500; }
-  .scrubber {
-    position: relative; height: 56px; background: #000; border: 1px solid #333;
-    touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden;
-  }
-  .filmstrip { display: flex; height: 100%; width: 100%; pointer-events: none; }
-  .filmstrip img {
-    height: 100%; flex: 1 1 0; object-fit: cover;
-    min-width: 0; display: block; opacity: 0.5;
-  }
-  .selection {
-    position: absolute; top: 0; bottom: 0;
-    background: rgba(255, 255, 255, 0.1); border: 1px solid #fff;
-    cursor: grab; box-sizing: border-box;
-  }
-  .selection:active { cursor: grabbing; }
-  .handle {
-    position: absolute; top: 0; bottom: 0; width: 12px; background: #fff;
-    cursor: ew-resize; display: flex; align-items: center; justify-content: center;
-  }
-  .handle::before { content: ''; width: 1px; height: 16px; background: #000; }
-  .handle-left { left: 0; }
-  .handle-right { right: 0; }
-
-  /* BUTTONS */
-  .btn-primary {
-    background: #fff; color: #000; border: none; padding: 14px 18px;
-    font: 500 14px/1 'JetBrains Mono', monospace; cursor: pointer;
-    width: 100%; -webkit-tap-highlight-color: transparent;
-    text-align: center; height: 43px;
-  }
-  .btn-primary:hover:not(:disabled) { background: #ddd; }
-  .btn-primary:active:not(:disabled) { background: #bbb; }
-  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
-  .btn-link {
-    background: none; border: none; color: #666;
-    font: 400 12px/1 'JetBrains Mono', monospace; cursor: pointer;
-    padding: 12px; width: 100%; text-align: center;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-link:hover:not(:disabled) { color: #fff; }
-  .btn-link:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  /* STEP 3 */
-  .step-3 {
-    justify-content: center; align-items: center; text-align: center;
-    gap: 20px; padding-bottom: 40px;
-  }
-  .processing-title { font-size: 16px; font-weight: 500; color: #fff; }
-  .processing-sub { font-size: 12px; color: #666; margin-top: 6px; }
-  .progress {
-    width: 200px; height: 1px; background: #222;
-    position: relative; overflow: hidden;
-  }
-  .progress::after {
-    content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
-    left: -40%; background: #fff; animation: scan 1.2s linear infinite;
-  }
-  @keyframes scan { 0% { left: -40%; } 100% { left: 100%; } }
-  .forge-status {
-    font-size: 11px; color: #666; max-width: 280px;
-    margin: 8px auto 0; text-align: center;
-  }
-
-  /* STEP 4 */
-  .step-4 { gap: 14px; }
-  .done-meta { display: flex; align-items: center; gap: 8px; }
-  .done-check {
-    width: 16px; height: 16px; border: 1px solid #fff;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .done-check svg { width: 10px; height: 10px; color: #fff; }
-  .done-label { font-size: 11px; color: #fff; text-transform: uppercase; letter-spacing: 0.1em; }
-  .done-title { font-size: 16px; font-weight: 500; color: #fff; margin-top: 4px; }
-  .done-sub { font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 8px; }
-  .link-loading { font-size: 12px; color: #999; text-align: center; padding: 4px 0; }
-  .done-hint {
-    font-size: 11px; color: #666; line-height: 1.6;
-    padding: 12px; border: 1px solid #222; margin-top: 4px;
-  }
+body{margin:0 auto;max-width:460px;padding:20px;background:#000;color:#fff;font:14px/1.5 ui-monospace,monospace;text-align:center}
+video{display:none;width:100%;max-height:50vh;border:1px solid #333;margin:16px 0}
+input[type=range]{width:100%;height:44px;accent-color:#fff}
+input[type=file]{max-width:100%;color:#fff}
+#trim{display:none}
+#status{color:#0f0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<div class="app" data-step="1">
-  <header>
-    <div class="brand-name">LiveForge</div>
-    <div class="brand-tag">BETA</div>
-  </header>
+<h1>LiveForge teszt 2</h1>
+<input type="file" id="file" accept="video/*">
+<p id="status">A JavaScript nem fut.</p>
+<video id="video" muted playsinline autoplay></video>
+<div id="trim">
+  <input type="range" id="start" min="0" max="0" step="0.1" value="0" aria-label="Jelenet kezdete">
+  <p id="time"></p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const file = $('file'), video = $('video'), start = $('start');
+const say = t => $('status').textContent = t;
+let url;
 
-  <main>
-    <!-- STEP 1 -->
-    <section class="step step-1">
-      <h1 class="headline">Forge a live wallpaper.</h1>
-      <p class="sub">Paste a link or select a video, then pick three seconds.</p>
+window.onerror = (m, s, line) => say('Hiba: ' + m + ' (sor ' + line + ')');
+say('Kész. Válassz egy videót.');
 
-      <div class="add-area" id="addArea">
-        <div class="link-row">
-          <input type="url" id="videoUrl" class="link-input" placeholder="YouTube or TikTok link…" autocomplete="off" spellcheck="false">
-          <button class="load-btn" id="loadFromUrlBtn">Load</button>
-        </div>
-        <div id="linkStatus" class="link-loading" style="display:none;"></div>
+file.addEventListener('change', () => {
+  const f = file.files[0];
+  if (!f) return say('Nem érkezett fájl.');
+  say('Megérkezett: ' + f.name + ', ' + (f.size / 1048576).toFixed(1) + ' MB. Betöltés…');
+  current = f;
+  mode = 0;
+  video.style.display = 'block';
+  load();
+});
 
-        <div class="or-line">or</div>
-        <div class="drop-row">
-          <label class="drop-btn" for="fileInput">select a video</label>
-          <span class="drop-hint">MP4 · MOV · 50 MB</span>
-        </div>
-      </div>
+// Három betöltési mód: ha az egyik hibázik, jön a következő
+let current, mode = 0;
+const modes = ['srcObject', 'blob link', 'source elem'];
+function load() {
+  if (url) { URL.revokeObjectURL(url); url = null; }
+  video.srcObject = null;
+  video.removeAttribute('src');
+  video.textContent = '';
+  try {
+    if (mode === 0) {
+      video.srcObject = current;
+    } else {
+      url = URL.createObjectURL(current);
+      if (mode === 1) video.src = url;
+      else {
+        const s = document.createElement('source');
+        s.src = url;
+        s.type = 'video/mp4';
+        s.onerror = failed;
+        video.appendChild(s);
+      }
+    }
+    video.load();
+    video.play().catch(() => {});
+  } catch (e) { failed(); }
+}
+function failed() {
+  const code = video.error ? video.error.code : '-';
+  if (mode < 2) { mode++; load(); }
+  else say('Egyik mód sem működött (kód: ' + code + ', típus: ' + current.type + ').');
+}
 
-      <input type="file" id="fileInput" class="file-input-hidden" accept="video/*">
-      <p class="legal-note">
-        Only download content you own or have permission to use. Respect YouTube's and TikTok's terms of service.
-      </p>
-    </section>
+video.addEventListener('loadedmetadata', () => {
+  start.max = Math.max(0, video.duration - 3);
+  start.value = 0;
+  $('trim').style.display = 'block';
+  show();
+  say('Betöltve (' + modes[mode] + '). Húzd a csúszkát a jelenet kiválasztásához.');
+});
+video.addEventListener('error', failed);
 
-    <!-- STEP 2 -->
-    <section class="step step-2">
-      <div class="step-label">02 — Trim</div>
-      <div class="preview-wrap">
-        <video id="previewVideo" muted playsinline webkit-playsinline preload="metadata"></video>
-      </div>
-      <div class="scrubber-section">
-        <div class="scrubber-label"><span>Scene</span><span class="scrubber-time" id="scrubberTime">0.0 – 3.0s</span></div>
-        <div class="scrubber" id="scrubber"><div class="filmstrip" id="filmstrip"></div></div>
-      </div>
-      <button class="btn-primary" id="continueBtn">Continue</button>
-      <button class="btn-link" id="cancelBtn">Choose a different video</button>
-    </section>
-
-    <!-- STEP 3 -->
-    <section class="step step-3">
-      <div class="progress"></div>
-      <div>
-        <div class="processing-title">Forging...</div>
-        <div class="processing-
+function show() {
+  const a = Number(start.value);
+  $('time').textContent = a.toFixed(1) + ' – ' + Math.min(video.duration, a + 3).toFixed(1) + ' mp';
+}
+start.addEventListener('input', () => { video.currentTime = Number(start.value); show(); });
+video.addEventListener('timeupdate', () => {
+  if (video.currentTime >= Number(start.value) + 3) video.currentTime = Number(start.value);
+});
+video.addEventListener('ended', () => { video.currentTime = Number(start.value); video.play(); });
+</script>
+</body>
+</html>
