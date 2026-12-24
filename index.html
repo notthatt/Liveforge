@@ -170,12 +170,12 @@ function makeMOV(samples,codec,config,id,stillMs){
   const stbl=(entry,count,delta,sizes,off,extra=[])=>box('stbl',full('stsd',0,u32(1),entry),full('stts',0,u32(1),u32(count),u32(delta)),...extra,
     full('stsc',0,u32(1),u32(1),u32(count),u32(1)),full('stsz',0,u32(0),u32(count),...sizes.map(u32)),full('stco',0,u32(1),u32(off)));
   const keys=samples.map((s,i)=>s.key?i+1:0).filter(Boolean);
-  const entry=box(codec.entry,zero(6),u16(1),zero(16),u16(1080),u16(1920),u32(0x480000),u32(0x480000),u32(0),u16(1),zero(32),u16(24),u16(0xffff),box(codec.box,config));
-  const vtrak=box('trak',tkhd(1,dur,1080,1920),box('mdia',mdhd(dur),hdlr('mhlr','vide'),box('minf',full('vmhd',1,zero(8)),dinf,
+  const entry=box(codec.entry,zero(6),u16(1),zero(16),u16(886),u16(1920),u32(0x480000),u32(0x480000),u32(0),u16(1),zero(32),u16(24),u16(0xffff),box(codec.box,config),box('colr',str('nclc'),u16(1),u16(1),u16(1)));
+  const vtrak=box('trak',tkhd(1,dur,886,1920),box('mdia',mdhd(dur),hdlr('mhlr','vide'),box('minf',full('vmhd',1,zero(8)),dinf,
     stbl(entry,n,20,samples.map(s=>s.data.length),at,[full('stss',0,u32(keys.length),...keys.map(u32))]))));
   const mebx=(...k)=>box('mebx',zero(6),u16(1),box('keys',...k));
   const meta_=(tid,length,edit,media)=>box('trak',tkhd(tid,length,0,0),box('tref',box('cdsc',u32(1))),...edit,
-    box('mdia',mdhd(media[0]),hdlr('mhlr','meta'),box('minf',full('nmhd',0),dinf,media[1])));
+    box('mdia',mdhd(media[0]),hdlr('mhlr','meta'),box('minf',box('gmhd',full('gmin',0,u16(64),u16(32768),u16(32768),u16(32768),u16(0),u16(0))),hdlr('dhlr','url '),dinf,media[1])));
   const infoEntry=mebx(box(1,keyd('live-photo-info'),box('dtyp',u32(1),str(QT+QT+'live-photo-info')),
     box('setu',box('cfgv',SETUP),box('dims',u32(1920),u32(1440))),box('ctps',dtyp(0))));
   const itrak=meta_(2,dur,[],[dur,stbl(infoEntry,n,20,samples.map(()=>info.length),at+video.length)]);
@@ -211,7 +211,7 @@ $('go').onclick=async()=>{
   busy=true;$('go').disabled=true;say();
   try{
     video.pause();step(3);$('s3').appendChild($('slot'));
-    const c=document.createElement('canvas');c.width=1080;c.height=1920;
+    const c=document.createElement('canvas');c.width=886;c.height=1920;
     const seek=async t=>{await new Promise(r=>{const x=setTimeout(r,1500);video.onseeked=()=>{clearTimeout(x);r()};video.currentTime=t});await wait(30)};
     const samples=[];let config,err;
     const enc=new VideoEncoder({
@@ -219,7 +219,7 @@ $('go').onclick=async()=>{
         const x=m&&m.decoderConfig&&m.decoderConfig.description;if(x)config=new Uint8Array(ArrayBuffer.isView(x)?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x)},
       error:e=>err=e});
     // HEVC is what the Lock Screen expects; H.264 is only a fallback
-    const base={width:1080,height:1920,bitrate:8e6,framerate:30,latencyMode:'realtime'};
+    const base={width:886,height:1920,bitrate:8e6,framerate:30,latencyMode:'realtime'};
     let codec={entry:'hvc1',box:'hvcC'},cfg={...base,codec:'hvc1.1.6.L123.B0',hevc:{format:'hevc'}};
     if(!(await VideoEncoder.isConfigSupported(cfg).catch(()=>({}))).supported){
       codec={entry:'avc1',box:'avcC'};cfg={...base,codec:'avc1.640028',avc:{format:'avc'}};
