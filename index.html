@@ -32,7 +32,7 @@ button{font:500 14px 'JetBrains Mono',monospace;cursor:pointer;border:0}
 <main>
 <section class="step on" id="s1">
   <h1>Forge a live wallpaper.</h1>
-  <p class="sub">Select a video, then pick three seconds.</p>
+  <p class="sub">Select a video, then pick up to five seconds.</p>
   <label class="btn pick" for="file">choose from gallery</label>
   <p class="small">MP4 · MOV · 50 MB</p>
   <input type="file" id="file" accept="video/*">
@@ -63,9 +63,11 @@ button{font:500 14px 'JetBrains Mono',monospace;cursor:pointer;border:0}
 </main>
 <script>
 const $=id=>document.getElementById(id);
+// VIDEO SELECTION SETTINGS
+const MAX_DURATION = 5; // Maximum selectable scene length in seconds
 const video=$('video'),file=$('file'),say=t=>$('msg').textContent=t||'';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let cur,url,outUrl,result,mode=0,a=0,b=3,dur=0,busy=false,drag=null,job=0;
+let cur,url,outUrl,result,mode=0,a=0,b=MAX_DURATION,dur=0,busy=false,drag=null,job=0;
 const step=n=>{for(let i=1;i<5;i++)$('s'+i).classList.toggle('on',i===n)};
 window.onerror=(m,s,l)=>say('Error: '+m+' ('+l+')');
 
@@ -84,7 +86,7 @@ function load(){
 }
 function fail(){if(!cur)return;if(mode++<1)load();else say('Could not open the video. Try opening this page in Safari.')}
 video.onerror=fail;
-video.onloadedmetadata=()=>{dur=video.duration;a=0;b=Math.min(3,dur);$('go').disabled=false;say();ui();strip(job)};
+video.onloadedmetadata=()=>{dur=video.duration;a=0;b=Math.min(MAX_DURATION,dur);$('go').disabled=false;say();ui();strip(job)};
 
 function ui(){
   $('sel').style.left=a/dur*100+'%';$('sel').style.width=(b-a)/dur*100+'%';
@@ -119,8 +121,8 @@ sc.onpointerdown=e=>{
 sc.onpointermove=e=>{
   if(!drag)return;
   const d=(e.clientX-drag.x)/sc.clientWidth*dur,min=Math.min(1,dur),clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
-  if(drag.m==='l')a=clamp(drag.a+d,Math.max(0,b-3),b-min);
-  else if(drag.m==='r')b=clamp(drag.b+d,a+min,Math.min(dur,a+3));
+  if(drag.m==='l')a=clamp(drag.a+d,Math.max(0,b-MAX_DURATION),b-min);
+  else if(drag.m==='r')b=clamp(drag.b+d,a+min,Math.min(dur,a+MAX_DURATION));
   else{const n=drag.b-drag.a;a=clamp(drag.a+d,0,dur-n);b=a+n}
   video.currentTime=a;ui();
 };
