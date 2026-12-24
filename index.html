@@ -25,7 +25,7 @@ button{font:500 14px 'JetBrains Mono',monospace;cursor:pointer;border:0}
 #strip{display:flex;height:100%}#strip canvas{flex:1;min-width:0;height:100%;object-fit:cover;opacity:.5}
 #sel{position:absolute;top:0;bottom:0;border:1px solid #fff;background:#ffffff1a}
 .h{position:absolute;top:0;bottom:0;width:14px;background:#fff}.l{left:0}.r{right:0}
-.speed{display:flex}.speed label{flex:1;cursor:pointer}.speed input{position:absolute;opacity:0}.speed span{display:block;padding:10px 4px;border:1px solid #333;font-size:12px;color:#999}.speed input:checked+span{background:#fff;color:#000;border-color:#fff}.speed input:focus-visible+span{outline:2px solid #999}
+#speed{width:100%;height:32px;accent-color:#fff}#warn{color:#fff}
 .note{font-size:11px;color:#999}
 </style></head><body>
 <header><div>LiveForge</div><div class="tag">BETA</div></header>
@@ -43,11 +43,10 @@ button{font:500 14px 'JetBrains Mono',monospace;cursor:pointer;border:0}
   <div class="wrap" id="slot"><video id="video" muted playsinline preload="auto"></video></div>
   <div class="label"><span>Scene</span><span id="time"></span></div>
   <div id="scrubber"><div id="strip"></div><div id="sel"><div class="h l"></div><div class="h r"></div></div></div>
-  <div class="speed">
-    <label><input type="radio" name="speed" value="1.5" checked><span>Wallpaper speed</span></label>
-    <label><input type="radio" name="speed" value="1"><span>Original speed</span></label>
-  </div>
-  <p class="note">Why? The iPhone Lock Screen plays Live Photos slower than real time. <b>Wallpaper speed</b> makes the clip 1.5× faster to make up for it, so it looks fast in the Photos app. Choose <b>Original speed</b> if you mainly want to watch it in Photos.</p>
+  <div class="label"><span>Speed</span><span id="speedval"></span></div>
+  <input type="range" id="speed" min="1" max="5" step="0.25" value="1.5" aria-label="Playback speed">
+  <p class="note">Why? The iPhone Lock Screen plays Live Photos slower than real time. A faster clip makes up for it, but it also looks faster in the Photos app. <b>1×</b> is the original speed, <b>1.5×</b> is a good start for wallpapers.</p>
+  <p class="note" id="warn" hidden>This clip will be very short. The Lock Screen may refuse to animate it: lower the speed or select a longer scene.</p>
   <button class="btn" id="go">Continue</button>
   <button class="link again">Choose a different video</button>
 </section>
@@ -90,7 +89,11 @@ video.onloadedmetadata=()=>{dur=video.duration;a=0;b=Math.min(3,dur);$('go').dis
 function ui(){
   $('sel').style.left=a/dur*100+'%';$('sel').style.width=(b-a)/dur*100+'%';
   $('time').textContent=a.toFixed(1)+' – '+b.toFixed(1)+'s';
+  const x=+$('speed').value,out=(b-a)/x;
+  $('speedval').textContent=x+'× → '+out.toFixed(1)+'s';
+  $('warn').hidden=out>=1.45;
 }
+$('speed').oninput=()=>{if(dur)ui()};
 async function strip(id){
   // separate video so the preview does not stutter
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
@@ -197,7 +200,7 @@ function makeZip(files){
 $('go').onclick=async()=>{
   if(!window.VideoEncoder||!video.requestVideoFrameCallback)return say('Please update Safari (VideoEncoder is not available).');
   // the Lock Screen plays slowly, so the wallpaper version is sped up
-  const SPEED=+document.querySelector('input[name=speed]:checked').value;
+  const SPEED=+$('speed').value;
   busy=true;$('go').disabled=true;say();
   try{
     video.pause();step(3);$('s3').appendChild($('slot'));
@@ -217,7 +220,7 @@ $('go').onclick=async()=>{
     enc.configure(cfg);
     // play slowly and take every real frame of the source, with its own timestamp
     const still=document.createElement('canvas');still.width=c.width;still.height=c.height;
-    const len=b-a,cover_at=Math.max(.5*SPEED,len/2);let first=null,last=-1,count=0,stillT=null;
+    const len=b-a,cover_at=Math.min(len*.8,Math.max(.5*SPEED,len/2));let first=null,last=-1,count=0,stillT=null;
     await seek(a);
     await new Promise((done,fail)=>{
       let timer;
@@ -230,7 +233,7 @@ $('go').onclick=async()=>{
           if(m>=a-.05){
             if(first===null)first=m;
             const t=m-first;
-            if(t-last>=1/31){
+            if(t-last>=Math.max(1/31,SPEED/61)){
               cover(c,video);
               const f=new VideoFrame(c,{timestamp:Math.round(t*1e6)});
               enc.encode(f,{keyFrame:count%30===0});f.close();
